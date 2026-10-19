@@ -1,0 +1,10 @@
+# Environnement virtuel et dépendances
+.venv/
+__pycache__/
+*.pyc
+
+# Clés et configurations sensibles
+.env
+
+# Données brutes et de travail (optionnel selon si tu veux versionner les samples)
+data/raw/*.grib2

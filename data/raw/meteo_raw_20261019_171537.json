@@ -1,0 +1,19 @@
+{
+    "title": "Paquets de données du modèle AROME-OM-INDIEN",
+    "description": "Regroupement de différents paramètres du modèle atmosphérique à aire limitée à haute résolution français AROME sur l'Ile de la Réunion et de Mayotte.",
+    "attribution": "Source : Météo-France",
+    "links": [
+        {
+            "href": "https://public-api.meteofrance.fr/previnum/DPPaquetAROME-OM/models/AROME-OM-INDIEN",
+            "rel": "self",
+            "type": "application/json",
+            "title": "Ce document"
+        },
+        {
+            "href": "https://public-api.meteofrance.fr/previnum/DPPaquetAROME-OM/models/AROME-OM-INDIEN/grids",
+            "rel": "http://www.opengis.net/def/rel/ogc/1.0/data",
+            "type": "application/json",
+            "title": "Information à propos des grilles du modèle AROME-OM-INDIEN"
+        }
+    ]
+}
