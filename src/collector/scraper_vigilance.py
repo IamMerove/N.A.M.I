@@ -184,9 +184,16 @@ class VigilanceScraper:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Scraper des communiqués de la Préfecture (Source 3)")
+    parser.add_argument("--max-pages", type=int, default=1,
+                        help="nombre de pages de liste (10 communiqués par page) ; 77 = toute l'archive depuis 2016")
+    args = parser.parse_args()
+
     TARGET_URL = "https://www.reunion.gouv.fr/Actualites/Communiques-de-presse"
     try:
-        VigilanceScraper(target_url=TARGET_URL).run()
+        VigilanceScraper(target_url=TARGET_URL, max_pages=args.max_pages).run()
     except Exception as err:  # noqa: BLE001
         logger.critical(f"Échec critique du scraper : {err}")
         sys.exit(1)
