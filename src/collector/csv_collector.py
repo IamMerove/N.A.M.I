@@ -60,10 +60,11 @@ class ClimateCSVCollector:
         # 2. Normalisation des noms de colonnes
         df.columns = [col.strip().lower().replace(" ", "_") for col in df.columns]
 
-        # Mapping spécifique basé sur la structure identifiée (dat -> date, idswi -> station_id)
+        # Mapping spécifique basé sur la structure identifiée (dat -> date, idswi -> cyclone_id)
+        # idswi est l'identifiant du système tropical (ex. 01SWI1986), pas une station
         rename_mapping = {
             "dat": "date",
-            "idswi": "station_id",
+            "idswi": "cyclone_id",
             "ventmax": "max_wind",
             "rafale": "gusts",
             "pression": "pressure",
@@ -74,7 +75,7 @@ class ClimateCSVCollector:
         logger.info(f"Nombre de lignes initiales : {initial_rows}")
 
         # 3. Validation rigoureuse des colonnes critiques (C3)
-        required_columns = ["date", "station_id"]
+        required_columns = ["date", "cyclone_id"]
         for col in required_columns:
             if col not in df.columns:
                 logger.critical(
