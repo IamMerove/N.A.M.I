@@ -27,10 +27,16 @@ RUN_INTERVAL_HOURS = 6
 PUBLICATION_DELAY_HOURS = 3
 MAX_RUNS_TO_TRY = 4
 
+# Échéances collectées : de +3 h à +48 h, toutes les 3 h (16 fichiers par run).
+# +0 h est exclue : elle ne contient pas les variables cumulées (rafales, pluie, nébulosité, rayonnement).
+# L'API propose un pas horaire ; un pas de 3 h limite le volume (~300 Mo de Parquet par run).
+DEFAULT_ECHEANCES = [f"{h:03d}H" for h in range(3, 49, 3)]
+
 # Nouvelles tentatives sur erreurs passagères de la passerelle
 RETRY_STATUS = {401, 429, 500, 502, 503, 504}
 MAX_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 3
+PAUSE_BETWEEN_REQUESTS = 2  # secondes, pour ménager la passerelle (quota : 50 requêtes/min)
 
 
 class NamiMeteoCollector:
@@ -41,8 +47,16 @@ class NamiMeteoCollector:
         output_dir: str = "data/raw",
         grid: str = "0.025",
         package: str = "SP1",
-        echeance: str = "006H",
+        echeances: list[str] | None = None,
+        keep_raw: bool = False,
     ):
+        """
+        Args:
+            output_dir: dossier des fichiers GRIB2 bruts.
+            grid, package: produit AROME-OM demandé.
+            echeances: échéances à collecter (format "006H") ; par défaut 3 à 48 h par pas de 3 h.
+            keep_raw: conserver les GRIB2 après parsing (False = suppression pour économiser le disque).
+        """
         self.output_dir = output_dir
         os.makedirs(self.output_dir, exist_ok=True)
 
@@ -56,7 +70,9 @@ class NamiMeteoCollector:
 
         self.grid = grid
         self.package = package
-        self.echeance = echeance
+        self.echeances = echeances or DEFAULT_ECHEANCES
+        self.keep_raw = keep_raw
+        self.headers: dict = {}
 
     # --- Authentification ---------------------------------------------------
     def _get_auth_headers(self) -> dict:
@@ -100,7 +116,7 @@ class NamiMeteoCollector:
         ]
 
     # --- Requête avec nouvelles tentatives ------------------------------------
-    def _get_with_retry(self, headers: dict, params: dict) -> requests.Response:
+    def _get_with_retry(self, params: dict) -> requests.Response:
         """GET avec nouvelles tentatives espacées.
 
         La passerelle Météo-France renvoie parfois un 401 ou un 5xx passager
@@ -110,7 +126,7 @@ class NamiMeteoCollector:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 response = requests.get(
-                    self.api_url, headers=headers, params=params, timeout=120
+                    self.api_url, headers=self.headers, params=params, timeout=120
                 )
             except requests.exceptions.Timeout:
                 logger.error("NAMI Erreur : La requête vers l'API Météo a expiré.")
@@ -129,71 +145,98 @@ class NamiMeteoCollector:
             time.sleep(wait)
         return response
 
+    def _params(self, run: datetime, echeance: str) -> dict:
+        return {
+            "grid": self.grid,
+            "package": self.package,
+            "referencetime": run.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "time": echeance,
+            "format": "grib2",
+        }
+
+    @staticmethod
+    def _raise_for_status(response: requests.Response) -> None:
+        if response.status_code == 401:
+            logger.error(
+                "NAMI Erreur : authentification refusée (401). La clé ou le jeton "
+                "a probablement expiré : regénérez-le sur portail-api.meteofrance.fr "
+                "ou utilisez NAMI_METEO_APPLICATION_ID."
+            )
+        try:
+            response.raise_for_status()
+        except requests.exceptions.HTTPError as http_err:
+            logger.error(
+                f"NAMI Erreur : Erreur HTTP: {http_err} (Statut: {response.status_code})"
+            )
+            raise
+
     # --- Collecte -------------------------------------------------------------
-    def fetch_and_save_data(self) -> str:
-        """Télécharge le GRIB2 du dernier run disponible et le sauvegarde dans data/raw/."""
-        headers = self._get_auth_headers()
-
-        logger.info("NAMI -> Début de la collecte du fichier Météo (GRIB2)...")
+    def find_latest_run(self) -> datetime:
+        """Renvoie le run le plus récent dont la première échéance est publiée."""
         for run in self.candidate_runs():
-            referencetime = run.strftime("%Y-%m-%dT%H:%M:%SZ")
-            params = {
-                "grid": self.grid,
-                "package": self.package,
-                "referencetime": referencetime,
-                "time": self.echeance,
-                "format": "grib2",
-            }
-            logger.info(f"NAMI -> Essai du run {referencetime} (échéance {self.echeance})")
-            response = self._get_with_retry(headers, params)
-
-            # Run pas encore publié (ou plus disponible) : on essaie le précédent
+            response = self._get_with_retry(self._params(run, self.echeances[0]))
             if response.status_code in (400, 404):
                 logger.warning(
-                    f"NAMI -> Run {referencetime} indisponible (HTTP {response.status_code})."
+                    f"NAMI -> Run {run:%Y-%m-%dT%HZ} indisponible (HTTP {response.status_code})."
                 )
+                time.sleep(PAUSE_BETWEEN_REQUESTS)
                 continue
-
-            if response.status_code == 401:
-                logger.error(
-                    "NAMI Erreur : authentification refusée (401). La clé ou le jeton "
-                    "a probablement expiré : regénérez-le sur portail-api.meteofrance.fr "
-                    "ou utilisez NAMI_METEO_APPLICATION_ID."
-                )
-            try:
-                response.raise_for_status()
-            except requests.exceptions.HTTPError as http_err:
-                logger.error(
-                    f"NAMI Erreur : Erreur HTTP: {http_err} (Statut: {response.status_code})"
-                )
-                raise
-
-            run_tag = run.strftime("%Y%m%d_%H")
-            filename = f"meteo_raw_run{run_tag}_{self.echeance}.grib2"
-            filepath = os.path.join(self.output_dir, filename)
-            with open(filepath, "wb") as f:
-                f.write(response.content)
-
-            size_mb = len(response.content) / 1_000_000
-            logger.info(f"NAMI -> Données brutes sauvegardées : {filepath} ({size_mb:.1f} Mo)")
-            return filepath
-
+            self._raise_for_status(response)
+            logger.info(f"NAMI -> Run retenu : {run:%Y-%m-%dT%HZ}")
+            return run
         raise RuntimeError(
             f"Aucun des {MAX_RUNS_TO_TRY} derniers runs AROME-OM n'est disponible."
         )
 
-    def run(self, parse: bool = True) -> str:
-        """Point de lancement unique du collecteur : téléchargement puis parsing du GRIB2."""
-        try:
-            grib_path = self.fetch_and_save_data()
-            if parse:
-                from grib_parser import GribParser
+    def fetch_and_save(self, run: datetime, echeance: str) -> str:
+        """Télécharge le GRIB2 d'une échéance et le sauvegarde dans data/raw/."""
+        response = self._get_with_retry(self._params(run, echeance))
+        self._raise_for_status(response)
 
-                GribParser().run(grib_path)
-            return grib_path
+        filename = f"meteo_raw_run{run:%Y%m%d_%H}_{echeance}.grib2"
+        filepath = os.path.join(self.output_dir, filename)
+        with open(filepath, "wb") as f:
+            f.write(response.content)
+        size_mb = len(response.content) / 1_000_000
+        logger.info(f"NAMI -> {echeance} sauvegardée : {filepath} ({size_mb:.1f} Mo)")
+        return filepath
+
+    def run(self, parse: bool = True) -> list[str]:
+        """Point de lancement : téléchargement et parsing de chaque échéance du dernier run."""
+        from grib_parser import GribParser
+
+        logger.info(
+            f"NAMI -> Début de la collecte AROME-OM ({len(self.echeances)} échéances)..."
+        )
+        try:
+            self.headers = self._get_auth_headers()
+            run = self.find_latest_run()
         except Exception as e:
             logger.critical(f"NAMI -> Interruption du pipeline de collecte : {e}")
             raise
+
+        parser = GribParser()
+        done, failed = [], []
+        for echeance in self.echeances:
+            try:
+                grib_path = self.fetch_and_save(run, echeance)
+                if parse:
+                    parser.run(grib_path)
+                    if not self.keep_raw:
+                        os.remove(grib_path)
+                done.append(echeance)
+            except Exception as e:  # noqa: BLE001 - une échéance en échec n'arrête pas les autres
+                logger.error(f"NAMI -> Échec de l'échéance {echeance} : {e}")
+                failed.append(echeance)
+            time.sleep(PAUSE_BETWEEN_REQUESTS)
+
+        logger.info(
+            f"NAMI -> Collecte terminée : {len(done)}/{len(self.echeances)} échéances"
+            + (f" (échecs : {', '.join(failed)})" if failed else "")
+        )
+        if not done:
+            raise RuntimeError("Aucune échéance n'a pu être collectée.")
+        return done
 
 
 # Point d'entrée du script si exécuté directement --#

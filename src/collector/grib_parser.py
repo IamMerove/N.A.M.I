@@ -151,7 +151,13 @@ class GribParser:
         target_dir = self.output_dir / f"run={run_tag}" / f"echeance={echeance}"
         target_dir.mkdir(parents=True, exist_ok=True)
         target = target_dir / "part-0.parquet"
-        df.to_parquet(target, index=False, compression="snappy")
+        df.to_parquet(
+            target,
+            index=False,
+            compression="snappy",
+            coerce_timestamps="us",  # Spark ne lit pas les dates en nanosecondes
+            allow_truncated_timestamps=True,
+        )
         size_mb = target.stat().st_size / 1_000_000
         logger.info(f"Données parsées sauvegardées : {target} ({size_mb:.1f} Mo)")
         return target
