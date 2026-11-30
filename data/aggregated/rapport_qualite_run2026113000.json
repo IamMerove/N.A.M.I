@@ -1,0 +1,81 @@
+{
+  "run_id": 2026113000,
+  "sources": {
+    "S4_communes": {
+      "fichier": "data\\raw\\communes_reunion.csv",
+      "lignes_lues": 24,
+      "lignes_retenues": 24,
+      "rejets": {}
+    },
+    "S1_meteo_arome": {
+      "fichier": "data\\processed\\meteo\\run=2026113000",
+      "lignes_lues": 8800,
+      "lignes_retenues": 8800,
+      "rejets": {}
+    },
+    "S5_spark_synthese_reunion": {
+      "fichier": "data\\raw\\bigdata\\synthese_reunion_20261130_143544.csv",
+      "lignes_lues": 16,
+      "lignes_retenues": 16,
+      "rejets": {}
+    },
+    "S5_spark_centres_depressionnaires": {
+      "fichier": "data\\raw\\bigdata\\centres_depressionnaires_20261130_143542.csv",
+      "lignes_lues": 16,
+      "lignes_retenues": 16,
+      "rejets": {}
+    },
+    "S5_spark_alertes_rafales": {
+      "fichier": "data\\raw\\bigdata\\alertes_rafales_reunion_20261130_143544.csv",
+      "lignes_lues": 0,
+      "lignes_retenues": 0,
+      "rejets": {}
+    },
+    "S4_refuges": {
+      "fichier": "data\\raw\\refuge_securises.csv",
+      "lignes_lues": 4,
+      "lignes_retenues": 4,
+      "rejets": {}
+    },
+    "S4_routes": {
+      "fichier": "data\\raw\\routes_haut_risque.csv",
+      "lignes_lues": 3,
+      "lignes_retenues": 3,
+      "rejets": {}
+    },
+    "S2_cyclones_csv": {
+      "fichier": "data\\raw\\cyclones_cleaned.csv",
+      "lignes_lues": 17023,
+      "lignes_retenues": 17023,
+      "rejets": {}
+    },
+    "S3_communiques_prefecture": {
+      "fichier": "2 fichier(s) JSON",
+      "lignes_lues": 20,
+      "lignes_retenues": 10,
+      "rejets": {
+        "doublon (même URL)": 10
+      }
+    }
+  },
+  "controles": {
+    "spark_controle_runs": {
+      "fichier": "data\\raw\\bigdata\\controle_runs_20261130_143536.csv",
+      "echeances_dans_spark": 16,
+      "nb_points_par_echeance_homogene": true,
+      "echeances_absentes_de_spark": []
+    },
+    "jeu_final": {
+      "lignes": 384,
+      "lignes_attendues": 384,
+      "colonnes": 41,
+      "doublons_cle_commune_echeance": 0,
+      "colonnes_incompletes": {}
+    }
+  },
+  "sortie": {
+    "parquet": "data\\aggregated\\nami_dataset_run2026113000.parquet",
+    "csv": "data\\aggregated\\nami_dataset_run2026113000.csv",
+    "rapport": "data\\aggregated\\rapport_qualite_run2026113000.json"
+  }
+}
