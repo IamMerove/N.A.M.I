@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: nami_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nami_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nami_password}
+      POSTGRES_DB: ${POSTGRES_DB:-nami_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - nami_pgdata:/var/lib/postgresql/data
+      # Scripts exécutés automatiquement, dans l'ordre alphabétique,
+      # uniquement au premier démarrage (volume vide)
+      - ./sql/init_schema.sql:/docker-entrypoint-initdb.d/01_init_schema.sql:ro
+      - ./sql/seed_data.sql:/docker-entrypoint-initdb.d/02_seed_data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  nami_pgdata:
