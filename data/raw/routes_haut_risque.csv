@@ -1,4 +1,4 @@
 route_id,nom_route,niveau_risque,zone_critique
+1,RN1 Route du Littoral,ELEVE,"Falaise entre Saint-Denis et La Possession (chutes de blocs, houle)"
 2,RD48 Route de Salazie,ELEVE,Gorges de la Rivière du Mât (éboulements)
 3,RN5 Route de Cilaos,ELEVE,"Route aux 400 virages (éboulements, fortes pluies)"
-4,RN1 Route du Littoral,ELEVE,"Falaise entre Saint-Denis et La Possession (chutes de blocs, houle)"

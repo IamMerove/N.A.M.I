@@ -8,7 +8,7 @@ Notation : clé primaire en **gras**, clé étrangère précédée de #.
 
 | N° | Règle | Application |
 |---|---|---|
-| R1 | Chaque entité devient une table, son identifiant devient la clé primaire | 12 entités -> 12 tables |
+| R1 | Chaque entité devient une table, son identifiant devient la clé primaire | 11 entités -> 11 tables (+ 3 tables d'association par R5 = 14 tables) |
 | R2 | Association (1,1)-(0,n) : clé étrangère côté (1,1) | SITUER, APPARTENIR |
 | R3 | Association (0,1)-(0,n) : clé étrangère nullable côté (0,1) | GENERER |
 | R4 | Identification relative : la clé étrangère entre dans la clé primaire | SUIVRE, CONTENIR |
@@ -17,8 +17,8 @@ Notation : clé primaire en **gras**, clé étrangère précédée de #.
 ## Schéma relationnel
 
 ### Territoire
-- commune (**insee_code**, nom_commune, latitude, longitude, contour)
-- refuge (**refuge_id**, nom_refuge, capacite_accueil, statut, position, #insee_code)
+- commune (**insee_code**, nom_commune, code_departement, latitude, longitude, contour)
+- refuge (**refuge_id**, nom_refuge, capacite_accueil, statut, position_gps, #insee_code)
 - route_risque (**route_id**, nom_route, niveau_risque, zone_critique, trace)
 - traverser (**#route_id, #insee_code**)
 
