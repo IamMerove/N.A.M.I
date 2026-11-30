@@ -10,6 +10,7 @@ Identifiants soulignés dans le MCD = notés **(id)** ici.
 |---|---|---|
 | insee_code (id) | Texte(5) | Code INSEE officiel (97401 à 97424) |
 | nom_commune | Texte(100) | Nom officiel |
+| code_departement | Texte(3) | 974 pour La Réunion |
 | latitude | Réel | Latitude du centre-ville (WGS84) |
 | longitude | Réel | Longitude du centre-ville (WGS84) |
 | contour | Géométrie | Contour administratif (MultiPolygon, import IGN ultérieur) |
@@ -20,8 +21,8 @@ Identifiants soulignés dans le MCD = notés **(id)** ici.
 | refuge_id (id) | Entier | Identifiant |
 | nom_refuge | Texte(150) | Nom du refuge (données de démonstration) |
 | capacite_accueil | Entier | Nombre de places (> 0) |
-| statut | Texte(20) | OPERATIONNEL, FERME, SATURE |
-| position | Géométrie | Point GPS |
+| statut | Texte(20) | OPERATIONNEL, FERME, SATURE, EN_TRAVAUX |
+| position_gps  | Géométrie | Point GPS |
 
 ### ROUTE_RISQUE
 | Attribut | Type | Description |

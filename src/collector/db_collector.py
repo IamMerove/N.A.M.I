@@ -85,7 +85,7 @@ class PostgreSQLCollector:
 
             query_communes = """
                 SELECT insee_code, nom_commune, code_departement 
-                FROM communes_reunion
+                FROM commune
                 WHERE code_departement = '974';
             """
             df_communes = self.extract_data(query_communes, "Référentiel_Communes")
@@ -96,7 +96,7 @@ class PostgreSQLCollector:
 
             query_routes ="""
                 SELECT route_id, nom_route, niveau_risque, zone_critique 
-                FROM axes_routiers_risque
+                FROM route_risque
                 WHERE nom_route IN ('RN5 Route de Cilaos', 'RD48 Route de Salazie', 'RN1 Route du Littoral');
             """ 
             df_routes = self.extract_data(query_routes, "Axes_Routiers_Haut_Risque")
@@ -106,9 +106,11 @@ class PostgreSQLCollector:
             # Documentation C2 : Sélection conditionnelle des refuges opérationnels en cas d'alerte
 
             query_refuges = """
-            SELECT refuge_id, nom_refuge, capacite_accueil, commune, statut
-            FROM refuges_securises
-            WHERE statut = 'OPERATIONNEL';
+            SELECT r.refuge_id, r.nom_refuge, r.capacite_accueil,
+                    c.nom_commune AS commune, r.statut
+            FROM refuge r
+            JOIN commune c ON r.insee_code = c.insee_code
+            WHERE r.statut = 'OPERATIONNEL';
             """
             df_refuges = self.extract_data(query_refuges, 'Refuges_Securises')
             self.save_raw_data(df_refuges, "refuge_securises.csv")

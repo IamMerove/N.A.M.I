@@ -1,5 +1,5 @@
 refuge_id,nom_refuge,capacite_accueil,commune,statut
-2,Refuge démo - Saint-Pierre,180,Saint-Pierre,OPERATIONNEL
-3,Refuge démo - Salazie,60,Salazie,OPERATIONNEL
-4,Refuge démo - Saint-Paul,150,Saint-Paul,OPERATIONNEL
-5,Refuge démo - Saint-Denis centre,250,Saint-Denis,OPERATIONNEL
+2,Refuge démo - Saint-Denis centre,250,Saint-Denis,OPERATIONNEL
+3,Refuge démo - Saint-Paul,150,Saint-Paul,OPERATIONNEL
+4,Refuge démo - Saint-Pierre,180,Saint-Pierre,OPERATIONNEL
+5,Refuge démo - Salazie,60,Salazie,OPERATIONNEL
