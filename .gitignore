@@ -8,3 +8,5 @@ __pycache__/
 
 # Données brutes et de travail (optionnel selon si tu veux versionner les samples)
 data/raw/*.grib2
+# Données parsées (volumineuses, régénérables par les scripts)
+data/processed/
