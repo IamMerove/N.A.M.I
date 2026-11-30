@@ -23,10 +23,11 @@ class PostgreSQLCollector:
     """
 
     def __init__(self):
-        self.db_url = os.getenv(
-            "DATABASE_URL", 
-            "postgresql://nami_user:secure_password@localhost:5432/nami_db"   
-        )
+        self.db_url = os.getenv("DATABASE_URL")
+        if not self.db_url:
+            raise EnvironmentError(
+                "Variable DATABASE_URL absente : renseignez-la dans le fichier .env"
+            )
         self.engine = None
         self.output_dir = Path("data/raw")
 
@@ -95,7 +96,7 @@ class PostgreSQLCollector:
 
             query_routes ="""
                 SELECT route_id, nom_route, niveau_risque, zone_critique 
-                FROM axe_routier_risques
+                FROM axes_routiers_risque
                 WHERE nom_route IN ('RN5 Route de Cilaos', 'RN3 Route de Salazie', 'RN1 Route du Littoral');
             """ 
             df_routes = self.extract_data(query_routes, "Axes_Routiers_Haut_Risque")
@@ -107,7 +108,7 @@ class PostgreSQLCollector:
             query_refuges = """
             SELECT refuge_id, nom_refuge, capacite_accueil, commune, statut
             FROM refuges_securises
-            WHERE statut = 'OPERATIONEL';
+            WHERE statut = 'OPERATIONNEL';
             """
             df_refuges = self.extract_data(query_refuges, 'Refuges_Securises')
             self.save_raw_data(df_refuges, "refuge_securises.csv")
