@@ -182,10 +182,15 @@ class NamiMeteoCollector:
             f"Aucun des {MAX_RUNS_TO_TRY} derniers runs AROME-OM n'est disponible."
         )
 
-    def run(self) -> str:
-        """Point de lancement unique du collecteur."""
+    def run(self, parse: bool = True) -> str:
+        """Point de lancement unique du collecteur : téléchargement puis parsing du GRIB2."""
         try:
-            return self.fetch_and_save_data()
+            grib_path = self.fetch_and_save_data()
+            if parse:
+                from grib_parser import GribParser
+
+                GribParser().run(grib_path)
+            return grib_path
         except Exception as e:
             logger.critical(f"NAMI -> Interruption du pipeline de collecte : {e}")
             raise
