@@ -21,5 +21,20 @@ services:
       timeout: 5s
       retries: 10
 
+  spark:
+    image: apache/spark:4.0.1
+    container_name: nami_spark
+    restart: unless-stopped
+    # Serveur Spark Connect : les scripts Python s'y connectent sur le port 15002
+    command: /opt/spark/sbin/start-connect-server.sh --conf spark.driver.memory=2g
+    environment:
+      SPARK_NO_DAEMONIZE: "true"   # garde le serveur au premier plan (sinon le conteneur s'arrête)
+    ports:
+      - "15002:15002"   # Spark Connect
+      - "4040:4040"     # interface web Spark (suivi des requêtes)
+    volumes:
+      # Historique Parquet des prévisions, en lecture seule pour Spark
+      - ./data/processed:/data/processed:ro
+
 volumes:
   nami_pgdata:
