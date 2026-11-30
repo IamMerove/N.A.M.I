@@ -1,4 +1,4 @@
-station_id,nom_cyc,date,typa,lat,lon,precision,t,ci,max_wind,gusts,pressure,rayon_ventmax,extension_28kt_ne,extension_28kt_se,extension_28kt_so,extension_28kt_no,extension_34kt_ne,extension_34kt_se,extension_34kt_so,extension_34kt_no,extension_48kt_ne,extension_48kt_se,extension_48kt_so,extension_48kt_no,extension_64kt_ne,extension_64kt_se,extension_64kt_so,extension_64kt_no
+cyclone_id,nom_cyc,date,typa,lat,lon,precision,t,ci,max_wind,gusts,pressure,rayon_ventmax,extension_28kt_ne,extension_28kt_se,extension_28kt_so,extension_28kt_no,extension_34kt_ne,extension_34kt_se,extension_34kt_so,extension_34kt_no,extension_48kt_ne,extension_48kt_se,extension_48kt_so,extension_48kt_no,extension_64kt_ne,extension_64kt_se,extension_64kt_so,extension_64kt_no
 01SWI1986,ALININA,1987-01-16 06:00:00,PERTURBATION TROPICALE,-13.0,66.0,,15.0,15.0,24.0,35.0,1003.0,,,,,,,,,,,,,,,,,
 01SWI1986,ALININA,1987-01-16 12:00:00,PERTURBATION TROPICALE,-13.5,66.5,,20.0,20.0,26.0,35.0,1000.0,,,,,,,,,,,,,,,,,
 01SWI1986,ALININA,1987-01-16 18:00:00,DEPRESSION TROPICALE,-14.0,67.0,,25.0,25.0,31.0,45.0,997.0,,,,,,,,,,,,,,,,,
