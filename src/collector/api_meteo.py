@@ -1,6 +1,7 @@
 import logging
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit, urlunsplit
 
@@ -25,6 +26,11 @@ TOKEN_URL = "https://portail-api.meteofrance.fr/token"
 RUN_INTERVAL_HOURS = 6
 PUBLICATION_DELAY_HOURS = 3
 MAX_RUNS_TO_TRY = 4
+
+# Nouvelles tentatives sur erreurs passagères de la passerelle
+RETRY_STATUS = {401, 429, 500, 502, 503, 504}
+MAX_ATTEMPTS = 3
+RETRY_WAIT_SECONDS = 3
 
 
 class NamiMeteoCollector:
@@ -93,6 +99,36 @@ class NamiMeteoCollector:
             for i in range(MAX_RUNS_TO_TRY)
         ]
 
+    # --- Requête avec nouvelles tentatives ------------------------------------
+    def _get_with_retry(self, headers: dict, params: dict) -> requests.Response:
+        """GET avec nouvelles tentatives espacées.
+
+        La passerelle Météo-France renvoie parfois un 401 ou un 5xx passager
+        lorsque les requêtes sont trop rapprochées : on réessaie avant d'abandonner.
+        """
+        response = None
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            try:
+                response = requests.get(
+                    self.api_url, headers=headers, params=params, timeout=120
+                )
+            except requests.exceptions.Timeout:
+                logger.error("NAMI Erreur : La requête vers l'API Météo a expiré.")
+                raise
+            except requests.exceptions.RequestException as err:
+                logger.error(f"NAMI Erreur : Erreur réseau critique : {err}")
+                raise
+
+            if response.status_code not in RETRY_STATUS or attempt == MAX_ATTEMPTS:
+                return response
+            wait = RETRY_WAIT_SECONDS * attempt
+            logger.warning(
+                f"NAMI -> HTTP {response.status_code}, nouvelle tentative dans {wait} s "
+                f"({attempt}/{MAX_ATTEMPTS})"
+            )
+            time.sleep(wait)
+        return response
+
     # --- Collecte -------------------------------------------------------------
     def fetch_and_save_data(self) -> str:
         """Télécharge le GRIB2 du dernier run disponible et le sauvegarde dans data/raw/."""
@@ -109,16 +145,7 @@ class NamiMeteoCollector:
                 "format": "grib2",
             }
             logger.info(f"NAMI -> Essai du run {referencetime} (échéance {self.echeance})")
-            try:
-                response = requests.get(
-                    self.api_url, headers=headers, params=params, timeout=120
-                )
-            except requests.exceptions.Timeout:
-                logger.error("NAMI Erreur : La requête vers l'API Météo a expiré.")
-                raise
-            except requests.exceptions.RequestException as err:
-                logger.error(f"NAMI Erreur : Erreur réseau critique : {err}")
-                raise
+            response = self._get_with_retry(headers, params)
 
             # Run pas encore publié (ou plus disponible) : on essaie le précédent
             if response.status_code in (400, 404):
