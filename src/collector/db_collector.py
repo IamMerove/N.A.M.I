@@ -97,7 +97,7 @@ class PostgreSQLCollector:
             query_routes ="""
                 SELECT route_id, nom_route, niveau_risque, zone_critique 
                 FROM axes_routiers_risque
-                WHERE nom_route IN ('RN5 Route de Cilaos', 'RN3 Route de Salazie', 'RN1 Route du Littoral');
+                WHERE nom_route IN ('RN5 Route de Cilaos', 'RD48 Route de Salazie', 'RN1 Route du Littoral');
             """ 
             df_routes = self.extract_data(query_routes, "Axes_Routiers_Haut_Risque")
             self.save_raw_data(df_routes, "routes_haut_risque.csv")
