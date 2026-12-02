@@ -47,4 +47,4 @@ Critères de fiabilité retenus : auteur ou organisme identifié, date de public
 
 - Une synthèse par semaine : docs/veille/syntheses/AAAA-SXX.md
 - Pour chaque information : titre, source et date, résumé en 2-3 phrases, impact pour NAMI.
-- Accessibilité (recommandations Valentin Haüy / AcceDe) : titres hiérarchisés, phrases courtes, liens explicites (pas de « cliquez ici »), pas d'information portée par la couleur seule, tableaux simples avec en-têtes.# Plan de veille NAMI
+- Accessibilité (recommandations Valentin Haüy / AcceDe) : titres hiérarchisés, phrases courtes, liens explicites (pas de « cliquez ici »), pas d'information portée par la couleur seule, tableaux simples avec en-têtes.
