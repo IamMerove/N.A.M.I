@@ -109,11 +109,13 @@ def collecter(jours):
     return articles, erreurs
 
 
-def ecrire_note(articles, erreurs, dossier, jours):
+def ecrire_note(articles, erreurs, dossier, jours, forcer=False):
     """Écrit la note de la semaine dans le coffre Obsidian."""
     maintenant = datetime.now(timezone.utc)  # noqa: UP017
     annee, semaine, _ = maintenant.isocalendar()
     chemin = Path(dossier) / f"{annee}-S{semaine:02d}.md"
+    if chemin.exists() and not forcer:
+        return None  # ne pas effacer les cases déjà cochées
     chemin.parent.mkdir(parents=True, exist_ok=True)
 
     lignes = [
@@ -152,6 +154,7 @@ def ecrire_note(articles, erreurs, dossier, jours):
 def main():
     parser = argparse.ArgumentParser(description="Collecte des flux RSS de veille NAMI")
     parser.add_argument("--jours", type=int, default=7, help="période couverte (défaut : 7 jours)")
+    parser.add_argument("--forcer", action="store_true", help="écraser la note de la semaine si elle existe")
     args = parser.parse_args()
 
     load_dotenv()
@@ -160,8 +163,11 @@ def main():
         raise SystemExit("Variable NAMI_OBSIDIAN_VAULT absente du .env")
 
     articles, erreurs = collecter(args.jours)
-    chemin = ecrire_note(articles, erreurs, Path(coffre) / "Veille" / "Collecte", args.jours)
-    print(f"{len(articles)} articles retenus, {len(erreurs)} source(s) en erreur -> {chemin}")
+    chemin = ecrire_note(articles, erreurs, Path(coffre) / "Veille" / "Collecte", args.jours, args.forcer)
+    if chemin is None:
+        print("Note de la semaine déjà présente, rien écrit (utiliser --forcer pour l'écraser)")
+    else:
+        print(f"{len(articles)} articles retenus, {len(erreurs)} source(s) en erreur -> {chemin}")
 
 
 if __name__ == "__main__":
