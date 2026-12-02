@@ -6,6 +6,7 @@ Documentation : http://localhost:8000/docs
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import RedirectResponse
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import text
 
 from src.api.database import get_connection
@@ -16,7 +17,10 @@ from src.api.schemas import (
     Cyclone,
     PositionCyclone,
     Prevision,
+    Token,
+    Utilisateur,
 )
+from src.api.security import creer_token, utilisateur_connecte, verifier_mot_de_passe
 
 app = FastAPI(
     title="API NAMI",
@@ -29,8 +33,34 @@ def accueil():
     """Redirige la racine vers la documentation."""
     return RedirectResponse(url="/docs")
 
+@app.post("/token", response_model=Token, tags=["Authentification"])
+def se_connecter(formulaire: OAuth2PasswordRequestForm = Depends(), conn=Depends(get_connection)):  # noqa: B008
+    """Connexion d'un agent (email + mot de passe) : renvoie un token valable 30 minutes."""
+    utilisateur = conn.execute(text("""
+        SELECT utilisateur_id, mot_de_passe_hash FROM utilisateur
+        WHERE email = :email AND actif
+    """), {"email": formulaire.username}).mappings().first()
 
-@app.get("/communes", response_model=list[Commune], tags=["Territoire"])
+    # Même message que l'email soit inconnu ou le mot de passe faux : on ne révèle rien
+    if utilisateur is None or not verifier_mot_de_passe(formulaire.password, utilisateur["mot_de_passe_hash"]):
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
+
+    # Date utilisée par la purge RGPD des comptes inactifs
+    conn.execute(text(
+        "UPDATE utilisateur SET date_derniere_connexion = now() WHERE utilisateur_id = :id"
+    ), {"id": utilisateur["utilisateur_id"]})
+    conn.commit()
+
+    return {"access_token": creer_token(utilisateur["utilisateur_id"]), "token_type": "bearer"}
+
+
+@app.get("/moi", response_model=Utilisateur, tags=["Authentification"])
+def mon_compte(utilisateur=Depends(utilisateur_connecte)):  # noqa: B008
+    """Informations du compte connecté."""
+    return utilisateur
+
+
+@app.get("/communes", response_model=list[Commune], tags=["Territoire"], dependencies=[Depends(utilisateur_connecte)])
 def lister_communes(conn=Depends(get_connection)):  # noqa: B008
     """Liste des 24 communes de La Réunion."""
     resultat = conn.execute(text(
@@ -38,7 +68,7 @@ def lister_communes(conn=Depends(get_connection)):  # noqa: B008
     ))
     return resultat.mappings().all()
 
-@app.get("/communes/{insee_code}/previsions", response_model=list[Prevision], tags=["Prévisions"])
+@app.get("/communes/{insee_code}/previsions", response_model=list[Prevision], tags=["Prévisions"], dependencies=[Depends(utilisateur_connecte)])
 def previsions_commune(insee_code: str, conn=Depends(get_connection)):  # noqa: B008
     """Prévisions du dernier run AROME-OM pour une commune (16 échéances, de +3 h à +48 h)."""
     commune = conn.execute(
@@ -60,7 +90,7 @@ def previsions_commune(insee_code: str, conn=Depends(get_connection)):  # noqa: 
     return resultat.mappings().all()
 
 
-@app.get("/cyclones", response_model=list[Cyclone], tags=["Cyclones"])
+@app.get("/cyclones", response_model=list[Cyclone], tags=["Cyclones"], dependencies=[Depends(utilisateur_connecte)])
 def lister_cyclones(nom: str | None = None, conn=Depends(get_connection)):  # noqa: B008
     """Liste des cyclones depuis 1987. Filtre facultatif sur le nom (ex. ?nom=belal)."""
     resultat = conn.execute(text("""
@@ -71,7 +101,7 @@ def lister_cyclones(nom: str | None = None, conn=Depends(get_connection)):  # no
     return resultat.mappings().all()
 
 
-@app.get("/cyclones/{cyclone_id}/positions", response_model=list[PositionCyclone], tags=["Cyclones"])
+@app.get("/cyclones/{cyclone_id}/positions", response_model=list[PositionCyclone], tags=["Cyclones"], dependencies=[Depends(utilisateur_connecte)])
 def positions_cyclone(cyclone_id: str, conn=Depends(get_connection)):  # noqa: B008
     """Trajectoire d'un cyclone : ses positions successives."""
     resultat = conn.execute(text("""
@@ -85,7 +115,7 @@ def positions_cyclone(cyclone_id: str, conn=Depends(get_connection)):  # noqa: B
     return resultat
 
 
-@app.get("/communiques", response_model=list[CommuniqueResume], tags=["Communiqués"])
+@app.get("/communiques", response_model=list[CommuniqueResume], tags=["Communiqués"], dependencies=[Depends(utilisateur_connecte)])
 def lister_communiques(meteo: bool = False, limite: int = Query(20, ge=1, le=100), conn=Depends(get_connection)):  # noqa: B008
     """Derniers communiqués de la Préfecture. ?meteo=true : seulement ceux liés à la météo."""
     resultat = conn.execute(text("""
@@ -98,7 +128,7 @@ def lister_communiques(meteo: bool = False, limite: int = Query(20, ge=1, le=100
     return resultat.mappings().all()
 
 
-@app.get("/communiques/{communique_id}", response_model=Communique, tags=["Communiqués"])
+@app.get("/communiques/{communique_id}", response_model=Communique, tags=["Communiqués"], dependencies=[Depends(utilisateur_connecte)])
 def lire_communique(communique_id: int, conn=Depends(get_connection)):  # noqa: B008
     """Un communiqué avec son texte complet."""
     resultat = conn.execute(text("""

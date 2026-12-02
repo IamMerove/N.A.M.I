@@ -46,3 +46,15 @@ class CommuniqueResume(BaseModel):
 
 class Communique(CommuniqueResume):
     contenu: str | None
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+
+class Utilisateur(BaseModel):
+    utilisateur_id: int
+    nom: str
+    prenom: str
+    email: str
+    role: str
