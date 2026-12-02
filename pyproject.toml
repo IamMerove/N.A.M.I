@@ -5,19 +5,28 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "bcrypt>=5.1.0",
     "beautifulsoup4>=4.15.0",
     "cfgrib>=0.9.15.1",
+    "fastapi>=0.165.0",
     "pandas>=3.0.6",
     "psycopg2-binary>=2.9.13",
     "pyarrow>=26.0.1",
+    "pyjwt>=2.15.1",
     "pyspark-client==4.0.1",
     "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
     "requests>=2.34.2",
     "sqlalchemy>=2.1.5",
+    "uvicorn[standard]>=0.55.0",
     "xarray>=2026.9.0",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
