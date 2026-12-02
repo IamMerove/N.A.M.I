@@ -68,3 +68,19 @@ def test_mon_compte_sans_mot_de_passe(token):
     compte = client.get("/moi", headers=entete(token)).json()
     assert compte["email"] == EMAIL
     assert "mot_de_passe_hash" not in compte
+
+def test_liste_des_refuges(token):
+    reponse = client.get("/refuges", headers=entete(token))
+    assert reponse.status_code == 200
+    assert len(reponse.json()) == 6
+
+
+def test_refuges_ouverts_seulement(token):
+    reponse = client.get("/refuges?ouverts=true", headers=entete(token))
+    assert all(refuge["statut"] == "OPERATIONNEL" for refuge in reponse.json())
+
+
+def test_routes_risque_avec_communes(token):
+    reponse = client.get("/routes-risque", headers=entete(token))
+    assert reponse.status_code == 200
+    assert reponse.json()[0]["communes"] == ["La Possession", "Saint-Denis"]
