@@ -65,6 +65,7 @@ le gestionnaire de paquets du système (par exemple `sudo apt install libeccodes
    | POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, POSTGRES_PORT | Accès à la base locale créée par Docker |
    | DATABASE_URL | Même accès, au format SQLAlchemy : postgresql+psycopg2://utilisateur:motdepasse@localhost:5432/base |
    | SPARK_REMOTE | Adresse du serveur Spark Connect (par défaut sc://localhost:15002) |
+   | NAMI_JWT_SECRET | Clé secrète de signature des tokens de l'API. À générer avec : uv run python -c "import secrets; print(secrets.token_hex(32))" |
 
    Le fichier `.env` contient des secrets : il est exclu du dépôt par `.gitignore`
    et ne doit jamais être commité.
@@ -271,14 +272,71 @@ quatre comptes fictifs, un par cas de figure :
 docker exec -i nami_db psql -U nami_user -d nami_db < sql/test_rgpd_purge.sql
 ```
 
+## API REST (compétence C5)
+
+L'API met les données de la base à disposition des autres composants du projet.
+Elle est développée avec FastAPI. Le conteneur nami_db doit être démarré.
+
+```bash
+uv run uvicorn src.api.main:app --reload
+```
+
+La documentation OpenAPI, générée automatiquement, est disponible sur
+http://localhost:8000/docs. Elle permet aussi de tester chaque endpoint.
+
+### Endpoints
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | /token | Connexion (email + mot de passe), renvoie un token valable 30 minutes |
+| GET | /moi | Compte de l'agent connecté |
+| GET | /communes | Les 24 communes de La Réunion |
+| GET | /communes/{insee_code}/previsions | Prévisions du dernier run pour une commune |
+| GET | /cyclones?nom= | Liste des cyclones, filtre facultatif sur le nom |
+| GET | /cyclones/{cyclone_id}/positions | Trajectoire d'un cyclone |
+| GET | /communiques?meteo=&limite= | Derniers communiqués de la Préfecture |
+| GET | /communiques/{communique_id} | Un communiqué avec son texte complet |
+
+### Authentification
+
+L'API est réservée aux agents des organismes partenaires : tous les endpoints de
+données exigent un token. Il n'y a pas d'inscription libre, un administrateur crée
+les comptes :
+
+```bash
+uv run python -m src.api.creer_compte --email agent@piroi.test --nom Agent --prenom Test --organisme 1
+```
+
+Pour se connecter dans la documentation : bouton **Authorize**, email dans le champ
+username, puis mot de passe.
+
+### Sécurité
+
+- **Mots de passe** : seule leur empreinte bcrypt est stockée, jamais le mot de passe.
+- **Tokens JWT** : signés avec la clé NAMI_JWT_SECRET, ils expirent au bout de 30 minutes.
+  Un compte désactivé ne peut plus accéder aux données.
+- **Injection SQL** : les valeurs envoyées par l'utilisateur sont transmises en paramètres,
+  jamais collées dans le texte des requêtes.
+- **Messages d'erreur** : le même message pour un email inconnu ou un mauvais mot de
+  passe, pour ne pas révéler quels comptes existent.
+- **Paramètres contrôlés** : une valeur hors limites est refusée (erreur 422).
+- **Journal des accès** : chaque appel est enregistré dans journal_acces (méthode,
+  ressource, code de retour, adresse IP, agent). Ce journal est purgé au bout de
+  6 mois (voir la section RGPD).
+
 ## Tests
 
 ```bash
 uv run pytest
 ```
 
-Les tests vérifient, sur des données volontairement corrompues, que l'agrégation
-écarte bien les lignes invalides et les doublons.
+Les tests vérifient :
+
+- **agrégation** : sur des données volontairement corrompues, les lignes invalides et
+  les doublons sont bien écartés ;
+- **API** : accès refusé sans token, connexion refusée avec un mauvais mot de passe,
+  réponses des endpoints, erreurs 404 et 422. Ces tests utilisent la base de
+  développement : le conteneur nami_db doit être démarré.
 
 ## Arborescence du projet
 
@@ -300,7 +358,8 @@ NAMI/
 ├── src/
 │   ├── collector/            # Un script par source de données
 │   ├── aggregation/          # Agrégation des 5 sources
-│   └── database/             # Import en base et purge RGPD
+│   ├── database/             # Import en base et purge RGPD
+│   └── api/                  # API REST (FastAPI)
 ├── tests/                    # Tests automatisés (pytest)
 ├── docker-compose.yml        # Services PostgreSQL/PostGIS et Spark
 ├── .env.example              # Modèle de configuration (à copier en .env)
@@ -315,5 +374,6 @@ NAMI/
 | C2 - Développer des requêtes SQL d'extraction | Requêtes PostgreSQL (db_collector.py) et Spark SQL documentées et optimisées (bigdata_collector.py) |
 | C3 - Agréger et nettoyer les données | nami_aggregator.py, rapport qualité, tests |
 | C4 - Créer une base de données | Modélisation Merise (dictionnaire, MCD, MLD), PostgreSQL/PostGIS (14 tables), script d'import, registre RGPD et purge |
+| C5 - Développer une API REST | API FastAPI (8 endpoints), documentation OpenAPI, authentification JWT, journal des accès, tests |
 
 Ce tableau est complété au fil du projet.
