@@ -62,3 +62,12 @@ def utilisateur_connecte(token: str = Depends(oauth2_scheme), conn=Depends(get_c
     if utilisateur is None:
         raise erreur
     return utilisateur
+
+def id_depuis_token(token: str) -> int | None:
+    """Identifiant de l'agent contenu dans un token, ou None si le token est absent ou invalide."""
+    try:
+        return int(jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHME])["sub"])
+    except (jwt.InvalidTokenError, KeyError, ValueError):
+        return None
+
+    

@@ -3,13 +3,14 @@
 Lancement : uv run uvicorn src.api.main:app --reload
 Documentation : http://localhost:8000/docs
 """
+import logging
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import text
 
-from src.api.database import get_connection
+from src.api.database import engine, get_connection
 from src.api.schemas import (
     Commune,
     Communique,
@@ -20,13 +21,48 @@ from src.api.schemas import (
     Token,
     Utilisateur,
 )
-from src.api.security import creer_token, utilisateur_connecte, verifier_mot_de_passe
+from src.api.security import (
+    creer_token,
+    id_depuis_token,
+    utilisateur_connecte,
+    verifier_mot_de_passe,
+)
 
 app = FastAPI(
     title="API NAMI",
     description="Données météo, cyclones et communiqués pour La Réunion.",
     version="0.1.0",
 )
+
+logger = logging.getLogger("NamiApi")
+
+# Pages de la documentation : non journalisées (ce ne sont pas des accès aux données)
+CHEMINS_NON_JOURNALISES = ("/docs", "/openapi.json", "/favicon.ico")
+
+
+@app.middleware("http")
+async def journaliser_acces(request: Request, call_next):
+    """Enregistre chaque appel à l'API dans journal_acces (traçabilité, voir le registre RGPD)."""
+    reponse = await call_next(request)
+
+    if not request.url.path.startswith(CHEMINS_NON_JOURNALISES):
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        try:
+            with engine.begin() as conn:
+                conn.execute(text("""
+                    INSERT INTO journal_acces (methode, ressource, code_retour, adresse_ip, utilisateur_id)
+                    VALUES (:methode, :ressource, :code, :ip, :utilisateur)
+                """), {
+                    "methode": request.method,
+                    "ressource": request.url.path[:255],
+                    "code": reponse.status_code,
+                    "ip": request.client.host if request.client else None,
+                    "utilisateur": id_depuis_token(token),
+                })
+        except Exception as err:  # le journal ne doit jamais bloquer la réponse
+            logger.warning(f"Accès non journalisé : {err}")
+
+    return reponse
 
 @app.get("/", include_in_schema=False)
 def accueil():
