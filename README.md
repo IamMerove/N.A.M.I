@@ -292,6 +292,8 @@ http://localhost:8000/docs. Elle permet aussi de tester chaque endpoint.
 | GET | /moi | Compte de l'agent connecté |
 | GET | /communes | Les 24 communes de La Réunion |
 | GET | /communes/{insee_code}/previsions | Prévisions du dernier run pour une commune |
+| GET | /refuges?commune=&ouverts= | Refuges sécurisés avec coordonnées GPS, filtres facultatifs sur la commune et les refuges opérationnels |
+| GET | /routes-risque | Routes à risque avec les communes traversées |
 | GET | /cyclones?nom= | Liste des cyclones, filtre facultatif sur le nom |
 | GET | /cyclones/{cyclone_id}/positions | Trajectoire d'un cyclone |
 | GET | /communiques?meteo=&limite= | Derniers communiqués de la Préfecture |
@@ -374,6 +376,6 @@ NAMI/
 | C2 - Développer des requêtes SQL d'extraction | Requêtes PostgreSQL (db_collector.py) et Spark SQL documentées et optimisées (bigdata_collector.py) |
 | C3 - Agréger et nettoyer les données | nami_aggregator.py, rapport qualité, tests |
 | C4 - Créer une base de données | Modélisation Merise (dictionnaire, MCD, MLD), PostgreSQL/PostGIS (14 tables), script d'import, registre RGPD et purge |
-| C5 - Développer une API REST | API FastAPI (8 endpoints), documentation OpenAPI, authentification JWT, journal des accès, tests |
+| C5 - Développer une API REST | API FastAPI (10 endpoints), documentation OpenAPI, authentification JWT, journal des accès, tests |
 
 Ce tableau est complété au fil du projet.
