@@ -18,6 +18,8 @@ from src.api.schemas import (
     Cyclone,
     PositionCyclone,
     Prevision,
+    Refuge,
+    RouteRisque,
     Token,
     Utilisateur,
 )
@@ -123,6 +125,35 @@ def previsions_commune(insee_code: str, conn=Depends(get_connection)):  # noqa: 
           AND p.run_id = (SELECT max(run_id) FROM run_prevision)
         ORDER BY p.echeance_h
     """), {"code": insee_code})
+    return resultat.mappings().all()
+
+@app.get("/refuges", response_model=list[Refuge], tags=["Sécurité"], dependencies=[Depends(utilisateur_connecte)])
+def lister_refuges(commune: str | None = None, ouverts: bool = False, conn=Depends(get_connection)):  # noqa: B008
+    """Refuges sécurisés. ?commune=97411 : une seule commune ; ?ouverts=true : seulement les opérationnels."""
+    resultat = conn.execute(text("""
+        SELECT r.refuge_id, r.nom_refuge, r.capacite_accueil, r.statut, r.insee_code, c.nom_commune,
+               ST_Y(r.position_gps) AS latitude, ST_X(r.position_gps) AS longitude
+        FROM refuge r
+        JOIN commune c ON c.insee_code = r.insee_code
+        WHERE (:commune IS NULL OR r.insee_code = :commune)
+          AND (r.statut = 'OPERATIONNEL' OR NOT :ouverts)
+        ORDER BY r.insee_code
+    """), {"commune": commune, "ouverts": ouverts})
+    return resultat.mappings().all()
+
+
+@app.get("/routes-risque", response_model=list[RouteRisque], tags=["Sécurité"], dependencies=[Depends(utilisateur_connecte)])
+def lister_routes_risque(conn=Depends(get_connection)):  # noqa: B008
+    """Routes à risque, avec les communes qu'elles traversent."""
+    resultat = conn.execute(text("""
+        SELECT r.route_id, r.nom_route, r.niveau_risque, r.zone_critique,
+               array_remove(array_agg(c.nom_commune ORDER BY c.nom_commune), NULL) AS communes
+        FROM route_risque r
+        LEFT JOIN traverser t ON t.route_id = r.route_id
+        LEFT JOIN commune c ON c.insee_code = t.insee_code
+        GROUP BY r.route_id
+        ORDER BY r.route_id
+    """))
     return resultat.mappings().all()
 
 

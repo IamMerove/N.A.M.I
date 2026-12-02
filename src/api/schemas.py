@@ -1,7 +1,8 @@
 """Formats des réponses de l'API (affichés dans la documentation OpenAPI)."""
 
-from pydantic import BaseModel
 from datetime import date, datetime
+
+from pydantic import BaseModel
 
 
 class Commune(BaseModel):
@@ -9,6 +10,24 @@ class Commune(BaseModel):
     nom_commune: str
     latitude: float | None
     longitude: float | None
+
+class Refuge(BaseModel):
+    refuge_id: int
+    nom_refuge: str
+    capacite_accueil: int
+    statut: str
+    insee_code: str
+    nom_commune: str
+    latitude: float | None
+    longitude: float | None
+
+
+class RouteRisque(BaseModel):
+    route_id: int
+    nom_route: str
+    niveau_risque: str
+    zone_critique: str | None
+    communes: list[str]
 
 class Prevision(BaseModel):
     run_id: str
