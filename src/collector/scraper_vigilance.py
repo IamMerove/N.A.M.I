@@ -9,6 +9,8 @@ from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 # Configuration du journal de bord (logging) pour la traçabilité MLOps
 logging.basicConfig(
@@ -55,13 +57,34 @@ class VigilanceScraper:
         self.max_pages = max_pages
         self.delay_seconds = delay_seconds
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.session = self._build_session()
+
+    def _build_session(self) -> requests.Session:
+        """Session HTTP réutilisée, avec nouvelles tentatives et attente croissante.
+
+        Le serveur de la Préfecture coupe parfois la connexion quand les requêtes
+        s'enchaînent : on réessaie jusqu'à 5 fois (attentes de 2, 4, 8, 16, 32 s),
+        y compris sur les codes 429 et 5xx, en respectant l'en-tête Retry-After.
+        """
+        retry = Retry(
+            total=5,
+            backoff_factor=2,
+            status_forcelist=[429, 500, 502, 503, 504],
+            allowed_methods=["GET"],
+            respect_retry_after_header=True,
+        )
+        session = requests.Session()
+        session.headers.update(self.HEADERS)
+        session.mount("https://", HTTPAdapter(max_retries=retry))
+        session.mount("http://", HTTPAdapter(max_retries=retry))
+        return session
 
     def fetch_page(self, url: str | None = None) -> str:
         """Récupère le contenu HTML d'une page avec gestion rigoureuse des erreurs."""
         url = url or self.target_url
         try:
             logger.info(f"Requête HTTP vers : {url}")
-            response = requests.get(url, headers=self.HEADERS, timeout=15)
+            response = self.session.get(url, timeout=15)
             response.raise_for_status()
             return response.text
 
@@ -133,7 +156,18 @@ class VigilanceScraper:
                 self.target_url if page == 0
                 else f"{self.target_url}/(offset)/{page * 10}"
             )
-            items = self.parse_list(self.fetch_page(page_url))
+            if page > 0:
+                time.sleep(self.delay_seconds)  # politesse envers le serveur
+            try:
+                items = self.parse_list(self.fetch_page(page_url))
+            except requests.exceptions.RequestException:
+                # On garde les pages déjà lues plutôt que de tout perdre.
+                extracted_data["status"] = "partial"
+                logger.warning(
+                    f"Pagination interrompue à la page {page + 1}/{self.max_pages} ; "
+                    f"on continue avec {len(extracted_data['communiques'])} communiqué(s)."
+                )
+                break
             if not items:
                 break
             extracted_data["communiques"].extend(items)
@@ -184,9 +218,20 @@ class VigilanceScraper:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Scraper des communiqués de la Préfecture (Source 3)")
+    parser.add_argument("--max-pages", type=int, default=1,
+                        help="nombre de pages de liste (10 communiqués par page) ; 77 = toute l'archive depuis 2016")
+    parser.add_argument("--delay", type=float, default=1.0,
+                        help="pause en secondes entre deux requêtes (augmenter si le serveur coupe la connexion)")
+    args = parser.parse_args()
+
     TARGET_URL = "https://www.reunion.gouv.fr/Actualites/Communiques-de-presse"
     try:
-        VigilanceScraper(target_url=TARGET_URL).run()
+        VigilanceScraper(
+            target_url=TARGET_URL, max_pages=args.max_pages, delay_seconds=args.delay
+        ).run()
     except Exception as err:  # noqa: BLE001
         logger.critical(f"Échec critique du scraper : {err}")
         sys.exit(1)
