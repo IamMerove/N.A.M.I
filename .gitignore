@@ -10,3 +10,5 @@ __pycache__/
 data/raw/*.grib2
 # Données parsées (volumineuses, régénérables par les scripts)
 data/processed/
+# Logs locaux
+logs/

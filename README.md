@@ -326,6 +326,32 @@ username, puis mot de passe.
   ressource, code de retour, adresse IP, agent). Ce journal est purgé au bout de
   6 mois (voir la section RGPD).
 
+## Veille technique et réglementaire (compétence C6)
+
+Le plan de veille (thématiques, sources, fiabilité, outils) est décrit dans
+docs/veille/plan_de_veille.md.
+
+- **Collecte automatique** : src/veille/collecte_rss.py lit 14 flux RSS (CNIL,
+  Commission européenne, OWASP, Hugging Face, Mistral, LangGraph…), garde les
+  articles des 7 derniers jours liés au projet (filtrage par mots-clés) et écrit
+  une note hebdomadaire dans le coffre Obsidian (variable NAMI_OBSIDIAN_VAULT du .env).
+- **Planification** : scripts/veille_hebdo.bat est lancé chaque vendredi à 10h45
+  par le planificateur de tâches Windows, avant le créneau de veille de 11h à 12h.
+  Les exécutions sont tracées dans logs/veille.log.
+- **Partage** : une synthèse accessible par semaine dans docs/veille/syntheses/,
+  rédigée à partir du modèle modele_synthese.md.
+
+```bash
+# Collecte manuelle (la note de la semaine n'est pas écrasée si elle existe)
+uv run python -m src.veille.collecte_rss
+
+# Sur 14 jours, en écrasant la note existante
+uv run python -m src.veille.collecte_rss --jours 14 --forcer
+
+# Création de la tâche planifiée (Git Bash)
+MSYS_NO_PATHCONV=1 schtasks /Create /TN "NAMI veille hebdo" /TR "C:\chemin\vers\NAMI\scripts\veille_hebdo.bat" /SC WEEKLY /D FRI /ST 10:45
+```
+
 ## Tests
 
 ```bash
@@ -352,7 +378,9 @@ NAMI/
 │   └── aggregated/           # Jeu de données final et rapport qualité
 ├── docs/
 │   ├── merise/               # Dictionnaire de données, MCD, MLD
-│   └── rgpd/                 # Registre des traitements de données personnelles
+│   ├── rgpd/                 # Registre des traitements de données personnelles
+│   └── veille/               # Plan de veille et synthèses hebdomadaires
+├── scripts/                  # Lanceur de la collecte de veille (planificateur Windows)
 ├── sql/
 │   ├── init_schema.sql       # Modèle physique : création des 14 tables PostGIS
 │   ├── seed_data.sql         # Référentiel (communes, routes, refuges, organismes)
@@ -361,7 +389,8 @@ NAMI/
 │   ├── collector/            # Un script par source de données
 │   ├── aggregation/          # Agrégation des 5 sources
 │   ├── database/             # Import en base et purge RGPD
-│   └── api/                  # API REST (FastAPI)
+│   ├── api/                  # API REST (FastAPI)
+│   └── veille/               # Collecte des flux RSS de veille
 ├── tests/                    # Tests automatisés (pytest)
 ├── docker-compose.yml        # Services PostgreSQL/PostGIS et Spark
 ├── .env.example              # Modèle de configuration (à copier en .env)
@@ -377,5 +406,6 @@ NAMI/
 | C3 - Agréger et nettoyer les données | nami_aggregator.py, rapport qualité, tests |
 | C4 - Créer une base de données | Modélisation Merise (dictionnaire, MCD, MLD), PostgreSQL/PostGIS (14 tables), script d'import, registre RGPD et purge |
 | C5 - Développer une API REST | API FastAPI (10 endpoints), documentation OpenAPI, authentification JWT, journal des accès, tests |
+| C6 - Organiser une veille technique et réglementaire | Plan de veille, 14 sources qualifiées, collecte RSS automatique vers Obsidian, synthèses hebdomadaires accessibles |
 
 Ce tableau est complété au fil du projet.
