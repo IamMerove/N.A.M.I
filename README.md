@@ -352,6 +352,17 @@ uv run python -m src.veille.collecte_rss --jours 14 --forcer
 MSYS_NO_PATHCONV=1 schtasks /Create /TN "NAMI veille hebdo" /TR "C:\chemin\vers\NAMI\scripts\veille_hebdo.bat" /SC WEEKLY /D FRI /ST 10:45
 ```
 
+## Pilotage du projet (compétence C16)
+
+Le projet est piloté en **Scrum allégé** : sprints de 2 semaines, tableau Kanban public
+et rituels courts (planification, point hebdomadaire, revue, rétrospective).
+
+- **Tableau de pilotage** : https://github.com/users/IamMerove/projects/2
+- **Méthode** (rôles, rituels, définition de « terminé ») : docs/agile/methode.md
+- **Notes de sprint** : docs/agile/sprints/
+
+Chaque ticket est livré par une pull request qui le ferme automatiquement au merge.
+
 ## Tests
 
 ```bash
@@ -377,6 +388,7 @@ NAMI/
 │   ├── reference/            # Données de référence (coordonnées des communes)
 │   └── aggregated/           # Jeu de données final et rapport qualité
 ├── docs/
+│   ├── agile/                # Méthode de pilotage et notes de sprint
 │   ├── merise/               # Dictionnaire de données, MCD, MLD
 │   ├── rgpd/                 # Registre des traitements de données personnelles
 │   └── veille/               # Plan de veille et synthèses hebdomadaires
@@ -407,5 +419,6 @@ NAMI/
 | C4 - Créer une base de données | Modélisation Merise (dictionnaire, MCD, MLD), PostgreSQL/PostGIS (14 tables), script d'import, registre RGPD et purge |
 | C5 - Développer une API REST | API FastAPI (10 endpoints), documentation OpenAPI, authentification JWT, journal des accès, tests |
 | C6 - Organiser une veille technique et réglementaire | Plan de veille, 14 sources qualifiées, collecte RSS automatique vers Obsidian, synthèses hebdomadaires accessibles |
+| C16 - Coordonner la réalisation technique (agile) | Scrum allégé, tableau GitHub Projects public, méthode et notes de sprint dans docs/agile/ |
 
 Ce tableau est complété au fil du projet.
