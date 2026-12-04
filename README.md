@@ -352,6 +352,41 @@ uv run python -m src.veille.collecte_rss --jours 14 --forcer
 MSYS_NO_PATHCONV=1 schtasks /Create /TN "NAMI veille hebdo" /TR "C:\chemin\vers\NAMI\scripts\veille_hebdo.bat" /SC WEEKLY /D FRI /ST 10:45
 ```
 
+## Benchmark des services d'IA (compétence C7)
+
+Avant de construire l'agent NAMI, trois choix ont été comparés : le LLM, le modèle
+d'embeddings (pour la recherche dans les communiqués) et le framework d'agent.
+Chaque benchmark suit la même démarche : besoin, options étudiées et écartées,
+fiches tirées des pages officielles (datées), test pratique, score pondéré sur 100
+et recommandation.
+
+- **Critères communs** (contraintes, critères éliminatoires, grille pondérée) :
+  docs/benchmark/criteres.md
+
+| Benchmark | Test pratique | Choix retenu | Score |
+|---|---|---|---|
+| LLM (docs/benchmark/llm.md) | 5 questions en français avec appel d'outils | Gemini 3.5 Flash-Lite pour le développement, Llama 3.1 8B en local en secours | 81,7 et 71,7 / 100 |
+| Embeddings (docs/benchmark/embeddings.md) | 8 questions reformulées sur les communiqués réels | bge-m3 en local (Ollama, 1024 dimensions) | 95,0 / 100 |
+| Framework d'agent (docs/benchmark/frameworks.md) | Le même agent écrit de 3 façons, 4 questions | LangGraph, traces avec Langfuse | 88,3 / 100 |
+
+Les résultats détaillés de chaque test sont dans les fichiers resultats_test_*.md du
+même dossier. Le secours local par Ollama sert à garder l'agent utilisable si internet
+est coupé pendant un cyclone.
+
+Les scripts de test sont dans scripts/. Les bibliothèques testées ne sont pas ajoutées
+au projet : elles sont installées seulement le temps du test.
+
+```bash
+# Benchmark des LLM (clé GEMINI_API_KEY dans le .env, Ollama démarré pour Llama)
+uv run python scripts/benchmark_llm.py
+
+# Benchmark des modèles d'embeddings
+uv run python scripts/benchmark_embeddings.py
+
+# Benchmark des frameworks d'agent
+uv run --with langchain --with langchain-openai --with langchain-google-genai --with "crewai[google-genai]" python scripts/benchmark_frameworks.py
+```
+
 ## Pilotage du projet (compétence C16)
 
 Le projet est piloté en **Scrum allégé** : sprints de 2 semaines, tableau Kanban public
@@ -389,10 +424,11 @@ NAMI/
 │   └── aggregated/           # Jeu de données final et rapport qualité
 ├── docs/
 │   ├── agile/                # Méthode de pilotage et notes de sprint
+│   ├── benchmark/            # Benchmarks des services d'IA et résultats des tests
 │   ├── merise/               # Dictionnaire de données, MCD, MLD
 │   ├── rgpd/                 # Registre des traitements de données personnelles
 │   └── veille/               # Plan de veille et synthèses hebdomadaires
-├── scripts/                  # Lanceur de la collecte de veille (planificateur Windows)
+├── scripts/                  # Lanceur de la veille (planificateur Windows) et scripts de benchmark
 ├── sql/
 │   ├── init_schema.sql       # Modèle physique : création des 14 tables PostGIS
 │   ├── seed_data.sql         # Référentiel (communes, routes, refuges, organismes)
@@ -419,6 +455,7 @@ NAMI/
 | C4 - Créer une base de données | Modélisation Merise (dictionnaire, MCD, MLD), PostgreSQL/PostGIS (14 tables), script d'import, registre RGPD et purge |
 | C5 - Développer une API REST | API FastAPI (10 endpoints), documentation OpenAPI, authentification JWT, journal des accès, tests |
 | C6 - Organiser une veille technique et réglementaire | Plan de veille, 14 sources qualifiées, collecte RSS automatique vers Obsidian, synthèses hebdomadaires accessibles |
+| C7 - Identifier des services d'IA préexistants | Benchmarks LLM, embeddings et frameworks d'agent : critères pondérés, tests pratiques, recommandations (docs/benchmark/) |
 | C16 - Coordonner la réalisation technique (agile) | Scrum allégé, tableau GitHub Projects public, méthode et notes de sprint dans docs/agile/ |
 
 Ce tableau est complété au fil du projet.
