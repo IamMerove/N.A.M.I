@@ -21,7 +21,27 @@ Remarque : la planification a eu lieu le 03/12, le lendemain du début du sprint
 
 ### Vendredi 04/12/2026
 
-À compléter.
+Avancement : 4 tickets terminés sur 6.
+
+| Ticket | État | Remarque |
+|---|---|---|
+| #21 Pilotage agile | Terminé | PR #30 |
+| #23 Critères de choix | Terminé | PR #31 : grille pondérée sur 100 |
+| #22 Veille semaine 49 | Terminé | PR #32 : 18 articles collectés, 5 retenus |
+| #24 Benchmark des LLM | Terminé | PR #33 : Gemini 3.5 Flash-Lite recommandé, Llama 3.1 8B en local en secours |
+| #25 Benchmark des embeddings | À faire | Semaine prochaine |
+| #26 Benchmark des frameworks d'agent | À faire | Semaine prochaine |
+
+Difficultés rencontrées :
+- L'offre gratuite de Mistral ne donne pas accès à l'API (10 € de crédits minimum) : Mistral et OpenAI sont évalués sur dossier, le script est prêt pour tester Mistral plus tard.
+- Le premier chargement de Llama 3.1 en local a échoué par manque de mémoire ; il a fonctionné au deuxième essai.
+- La collecte de veille de vendredi n'a rien écrit : la note de la semaine avait été créée pendant les tests du 02/12. Collecte relancée avec l'option --forcer.
+
+Décisions :
+- Qwen3 8B retiré du benchmark : un seul modèle local testé (Llama 3.1 8B, déjà installé).
+- Pas de dépense pour le moment : les tests se font sur les offres gratuites.
+
+Objectif de la semaine prochaine : terminer #25 et #26, veille de la semaine 50 (ticket à créer), préparer la revue du 15/12.
 
 ### Vendredi 11/12/2026
 
