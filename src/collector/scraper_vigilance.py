@@ -31,7 +31,7 @@ class VigilanceScraper:
     Étape 2 : la page de détail de chaque communiqué fournit son texte complet.
     """
 
-    HEADERS = {
+    HEADERS = {  # noqa: RUF012
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) NAMI-MLOps-Agent/1.0"
     }
 
@@ -45,6 +45,7 @@ class VigilanceScraper:
         date_selector: str = ".fr-card__detail",
         body_selector: str = "main .fr-col-12",
         max_pages: int = 1,
+        page_debut: int = 1,
         delay_seconds: float = 1.0,
     ):
         self.target_url = target_url
@@ -55,6 +56,7 @@ class VigilanceScraper:
         self.date_selector = date_selector
         self.body_selector = body_selector
         self.max_pages = max_pages
+        self.page_debut = page_debut
         self.delay_seconds = delay_seconds
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.session = self._build_session()
@@ -151,12 +153,12 @@ class VigilanceScraper:
             "communiques": [],
         }
 
-        for page in range(self.max_pages):
+        for page in range(self.page_debut - 1, self.page_debut - 1 + self.max_pages):
             page_url = (
                 self.target_url if page == 0
                 else f"{self.target_url}/(offset)/{page * 10}"
             )
-            if page > 0:
+            if page > self.page_debut - 1:
                 time.sleep(self.delay_seconds)  # politesse envers le serveur
             try:
                 items = self.parse_list(self.fetch_page(page_url))
@@ -164,7 +166,7 @@ class VigilanceScraper:
                 # On garde les pages déjà lues plutôt que de tout perdre.
                 extracted_data["status"] = "partial"
                 logger.warning(
-                    f"Pagination interrompue à la page {page + 1}/{self.max_pages} ; "
+                    f"Pagination interrompue à la page {page + 1} ; "
                     f"on continue avec {len(extracted_data['communiques'])} communiqué(s)."
                 )
                 break
@@ -225,12 +227,15 @@ if __name__ == "__main__":
                         help="nombre de pages de liste (10 communiqués par page) ; 77 = toute l'archive depuis 2016")
     parser.add_argument("--delay", type=float, default=1.0,
                         help="pause en secondes entre deux requêtes (augmenter si le serveur coupe la connexion)")
+    parser.add_argument("--page-debut", type=int, default=1,
+                        help="première page de liste à lire (1 = communiqués les plus récents)")
     args = parser.parse_args()
 
     TARGET_URL = "https://www.reunion.gouv.fr/Actualites/Communiques-de-presse"
     try:
         VigilanceScraper(
-            target_url=TARGET_URL, max_pages=args.max_pages, delay_seconds=args.delay
+            target_url=TARGET_URL, max_pages=args.max_pages,
+            delay_seconds=args.delay, page_debut=args.page_debut
         ).run()
     except Exception as err:  # noqa: BLE001
         logger.critical(f"Échec critique du scraper : {err}")
